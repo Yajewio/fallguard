@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import useFallDetection from '../hooks/useFallDetection';
 import { getCurrentLocation } from '../services/locationService';
 import { sendFallAlert } from '../services/smsService';
@@ -16,44 +18,73 @@ import {
   announceMonitoringStarted,
   announceMonitoringStopped,
 } from '../services/voiceService';
+import {
+  registerBackgroundTask,
+  unregisterBackgroundTask,
+  BACKGROUND_FALL_DETECTED_KEY,
+} from '../services/backgroundService';
+import FallCountdownModal from './FallCountdownModal';
 
 export default function HomeScreen({ navigation, contacts }) {
   const [monitoring, setMonitoring] = useState(false);
   const [lastFall, setLastFall] = useState(null);
   const [alertSent, setAlertSent] = useState(false);
+  const [showCountdown, setShowCountdown] = useState(false);
 
-  const handleFallDetected = useCallback(async (data) => {
+  // Check for falls detected while app was in background
+  useFocusEffect(
+    useCallback(() => {
+      checkForBackgroundFall();
+    }, [])
+  );
+
+  async function checkForBackgroundFall() {
+    try {
+      const detected = await AsyncStorage.getItem(BACKGROUND_FALL_DETECTED_KEY);
+      if (detected === 'true') {
+        await AsyncStorage.removeItem(BACKGROUND_FALL_DETECTED_KEY);
+        triggerFallFlow();
+      }
+    } catch (_) {}
+  }
+
+  function triggerFallFlow() {
     const now = new Date();
     setLastFall(now.toLocaleTimeString());
     setAlertSent(false);
-
-    // Voice announcement immediately
     announceFallDetected();
+    setShowCountdown(true);
+  }
 
-    Alert.alert(
-      '⚠️ Fall Detected!',
-      'Alerting your emergency contacts...',
-      [{ text: 'Cancel', style: 'cancel' }, { text: 'OK' }]
-    );
+  const handleFallDetected = useCallback(() => {
+    triggerFallFlow();
+  }, []);
 
+  useFallDetection(handleFallDetected, monitoring);
+
+  async function handleCountdownExpired() {
+    setShowCountdown(false);
     const location = await getCurrentLocation();
     const sent = await sendFallAlert(contacts || [], location);
-
     if (sent) {
       setAlertSent(true);
       announceAlertsSent();
     }
-  }, [contacts]);
+  }
 
-  useFallDetection(handleFallDetected, monitoring);
+  function handleCountdownCancel() {
+    setShowCountdown(false);
+  }
 
-  function toggleMonitoring() {
+  async function toggleMonitoring() {
     const next = !monitoring;
     setMonitoring(next);
     if (next) {
       announceMonitoringStarted();
+      await registerBackgroundTask();
     } else {
       announceMonitoringStopped();
+      await unregisterBackgroundTask();
     }
   }
 
@@ -66,6 +97,12 @@ export default function HomeScreen({ navigation, contacts }) {
 
   return (
     <View style={styles.container}>
+      <FallCountdownModal
+        visible={showCountdown}
+        onCancel={handleCountdownCancel}
+        onExpired={handleCountdownExpired}
+      />
+
       <Text style={styles.title}>FallGuard</Text>
 
       <View style={[styles.statusBadge, monitoring ? styles.active : styles.inactive]}>
@@ -96,7 +133,7 @@ export default function HomeScreen({ navigation, contacts }) {
 
       {lastFall && (
         <View style={styles.fallInfo}>
-          <Text style={styles.lastFall}>Last fall: {lastFall}</Text>
+          <Text style={styles.lastFall}>Last fall detected: {lastFall}</Text>
           {alertSent && <Text style={styles.alertSent}>✓ Contacts notified</Text>}
         </View>
       )}
