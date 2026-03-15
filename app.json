@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "FallGuard",
+    "slug": "FallGuard",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1a2e"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.georgepoincot.fallguard",
+      "infoPlist": {
+        "NSMotionUsageDescription": "FallGuard uses the accelerometer to detect falls and alert your emergency contacts.",
+        "NSLocationWhenInUseUsageDescription": "FallGuard uses your location to include it in emergency alerts sent to your contacts.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "FallGuard uses your location in the background to include it in emergency alerts sent to your contacts.",
+        "NSSpeechRecognitionUsageDescription": "FallGuard uses speech to provide voice alerts and support during an emergency.",
+        "UIBackgroundModes": ["fetch", "location"]
+      }
+    },
+    "android": {
+      "package": "com.georgepoincot.fallguard",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.SEND_SMS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.VIBRATE"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#1a1a2e",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "FallGuard uses your location to include it in emergency alerts sent to your contacts."
+        }
+      ],
+      "expo-sensors"
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1b370fca-3ed4-4bf8-a9de-3d9fb4cddc07"
+      }
+    },
+    "owner": "georgepoincot"
+  }
+}
